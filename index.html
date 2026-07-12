@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <title>snKoewy今天吃什么</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-snap-type: y proximity;
+            scroll-padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        /* 背景粒子效果 */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ---- 全屏翻页 ---- */
+        .page {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            scroll-snap-align: start;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .page-inner {
+            max-width: 680px;
+            width: 100%;
+        }
+
+        /* 页面指示器（右下角的点） */
+        .page-indicator {
+            position: fixed;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .page-indicator a {
+            display: block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #333;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .page-indicator a:hover,
+        .page-indicator a.active {
+            background: #6c63ff;
+            box-shadow: 0 0 8px rgba(108, 99, 255, 0.5);
+        }
+
+        /* 头像 */
+        .avatar-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            margin: 0 auto 24px;
+            box-shadow: 0 0 40px rgba(108, 99, 255, 0.3);
+            border: 3px solid #2a2a3a;
+        }
+
+        /* 名字 & 标语 */
+        .name {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #6c63ff, #ff6584);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            text-align: center;
+            color: #888;
+            font-size: 16px;
+            margin-bottom: 48px;
+        }
+
+        /* 社交链接行 */
+        .socials {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 48px;
+            flex-wrap: wrap;
+        }
+
+        .social-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            background: #151520;
+            color: #ccc;
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.2s;
+            border: 1px solid #222;
+        }
+
+        .social-link:hover {
+            background: #1e1e2e;
+            border-color: #6c63ff;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* 分区标题 */
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #1e1e2e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title span {
+            background: linear-gradient(90deg, #6c63ff, #ff6584);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* 卡片 */
+        .card {
+            background: #111118;
+            border: 1px solid #1e1e2e;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 32px;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #2a2a3a;
+        }
+
+        .card p {
+            color: #aaa;
+            font-size: 15px;
+        }
+
+        /* 技能标签 */
+        .skills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .skill-tag {
+            padding: 6px 16px;
+            border-radius: 12px;
+            background: #151520;
+            border: 1px solid #2a2a3a;
+            font-size: 13px;
+            color: #ccc;
+            transition: 0.2s;
+        }
+
+        .skill-tag:hover {
+            border-color: #6c63ff;
+            color: #fff;
+        }
+
+        /* 项目卡片 */
+        .project-item {
+            padding: 16px 0;
+            border-bottom: 1px solid #1a1a28;
+        }
+
+        .project-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .project-item:first-child {
+            padding-top: 0;
+        }
+
+        .project-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #e0e0e0;
+            margin-bottom: 4px;
+        }
+
+        .project-desc {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .project-link {
+            color: #6c63ff;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .project-link:hover {
+            text-decoration: underline;
+        }
+
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            color: #555;
+            font-size: 13px;
+            padding-top: 32px;
+            border-top: 1px solid #1e1e2e;
+            margin-top: 16px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 500px) {
+            .page { padding: 32px 16px; }
+            .name { font-size: 26px; }
+            .avatar-img { width: 90px; height: 90px; }
+            .page-indicator { right: 12px; gap: 8px; }
+            .page-indicator a { width: 8px; height: 8px; }
+        }
+
+        /* 向下箭头动画 */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+
+        /* ---- 项目详情弹窗 ---- */
+        .project-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+        }
+        .project-overlay.open {
+            display: flex;
+        }
+
+        .project-overlay .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 28px;
+            cursor: pointer;
+            z-index: 10;
+            transition: 0.2s;
+            line-height: 1;
+        }
+        .project-overlay .close-btn:hover {
+            color: #fff;
+        }
+
+        .project-overlay .overlay-header {
+            text-align: center;
+            margin-bottom: 16px;
+            flex-shrink: 0;
+        }
+        .project-overlay .overlay-header h2 {
+            font-size: 22px;
+            color: #e0e0e0;
+            font-weight: 600;
+        }
+        .project-overlay .overlay-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 8px;
+        }
+        .project-overlay .overlay-tabs button {
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px 0;
+            border-bottom: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .project-overlay .overlay-tabs button.active {
+            color: #6c63ff;
+            border-bottom-color: #6c63ff;
+        }
+        .project-overlay .overlay-tabs button:hover {
+            color: #aaa;
+        }
+
+        .project-overlay .overlay-body {
+            flex: 1;
+            display: flex;
+            gap: 16px;
+            min-height: 0;
+        }
+        .project-overlay .overlay-pane {
+            flex: 1;
+            background: #0d0d14;
+            border: 1px solid #1e1e2e;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .project-overlay .pane-label {
+            padding: 10px 16px;
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #1e1e2e;
+            flex-shrink: 0;
+        }
+        .project-overlay .pane-content {
+            flex: 1;
+            overflow: auto;
+            padding: 16px;
+        }
+        .project-overlay .pane-content pre {
+            margin: 0;
+            font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            color: #d4d4d4;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .project-overlay .pane-content pre .comment {
+            color: #6a9955;
+        }
+        /* 醒目提示 - 代码中需要你修改的位置 */
+        .project-overlay .pane-content pre .highlight-note {
+            color: #ffcc00;
+            font-size: 15px;
+            font-weight: 700;
+            background: rgba(255, 204, 0, 0.08);
+            display: inline-block;
+            padding: 0 4px;
+            border-radius: 3px;
+        }
+        .project-overlay .pane-content pre .highlight-border {
+            color: #ff8800;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .project-overlay .pane-content pre .highlight-arrow {
+            color: #ff6b6b;
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .project-overlay .pane-content pre .keyword {
+            color: #569cd6;
+        }
+        .project-overlay .pane-content pre .string {
+            color: #ce9178;
+        }
+        .project-overlay .pane-content pre .number {
+            color: #b5cea8;
+        }
+        .project-overlay .pane-content pre .function {
+            color: #dcdcaa;
+        }
+
+        /* 运行效果区 - 嵌入 iframe 或直接渲染 */
+        .project-overlay .effect-frame {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            font-size: 14px;
+        }
+        .project-overlay .effect-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+            border-radius: 8px;
+        }
+        .project-overlay .effect-frame .effect-placeholder {
+            text-align: center;
+        }
+        .project-overlay .effect-frame .effect-placeholder .icon {
+            font-size: 48px;
+            opacity: 0.3;
+            margin-bottom: 8px;
+        }
+        .project-overlay .effect-frame .effect-placeholder .text {
+            color: #555;
+        }
+
+        @media (max-width: 640px) {
+            .project-overlay .overlay-body {
+                flex-direction: column;
+            }
+            .project-overlay { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景粒子 -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- 翻页指示器 -->
+    <div class="page-indicator">
+        <a href="#page-1" data-page="0"></a>
+        <a href="#page-2" data-page="1"></a>
+        <a href="#page-3" data-page="2"></a>
+        <a href="#page-4" data-page="3"></a>
+        <a href="#page-5" data-page="4"></a>
+    </div>
+
+    <!-- ===== 第1页：首页 ===== -->
+    <div class="page" id="page-1">
+        <div class="page-inner" style="text-align:center;">
+            <img src="file:///C:/Users/ruiwa/Pictures/%E5%B0%8F%E9%9E%A0%E5%A4%B4%E5%83%8F.jpg" alt="头像" class="avatar-img">
+            <h1 class="name">snKoewy今天吃什么</h1>
+            <p class="tagline">入门级软件开发者 · 代码萌新，持续学习中 🚀</p>
+            <div class="socials">
+                <a class="social-link" href="mailto:ruiwang.lu@qq.com"><i class="fab fa-qq"></i> QQ邮箱</a>
+                <a class="social-link" href="https://space.bilibili.com/441930518" target="_blank"><i class="fab fa-bilibili"></i> B站</a>
+                <a class="social-link" href="https://github.com/snKewyyy" target="_blank"><i class="fab fa-github"></i> GitHub</a>
+            </div>
+            <!-- 向下提示 -->
+            <div style="margin-top:48px; opacity:0.3; font-size:24px; animation:bounce 2s infinite;">&#x2193;</div>
+        </div>
+    </div>
+
+    <!-- ===== 第2页：关于我 ===== -->
+    <div class="page" id="page-2">
+        <div class="page-inner">
+            <div class="section-title"><span>关于我</span></div>
+            <div class="card">
+                <p>
+                    你好！我是一名刚入门的软件开发者，正在从零开始学习编程。
+                    目前专注于前端和 Python，喜欢动手写一些小的项目来练手。
+                </p>
+                <p style="margin-top:16px;">
+                    正在学习：HTML / CSS / JavaScript / Python / 数据结构
+                </p>
+            </div>
+            <!-- 已完成项目 -->
+            <div class="section-title" style="margin-top:36px;"><span>已完成项目</span></div>
+            <div class="card">
+                <div class="project-item" style="cursor:pointer;" onclick="openProject(0)">
+                    <div class="project-name">词云生成器 <span style="color:#6c63ff;font-size:13px;">↗ 查看详情</span></div>
+                    <div class="project-desc">读取文本 + 遮罩形状，生成自定义词云图片</div>
+                </div>
+                <div class="project-item" style="border-bottom:none;padding-bottom:0;cursor:pointer;" onclick="openProject(1)">
+                    <div class="project-name">网页文本下载器 <span style="color:#6c63ff;font-size:13px;">↗ 查看详情</span></div>
+                    <div class="project-desc">输入网址，自动提取纯文本并保存为 .txt 文件</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 第3页：技能 ===== -->
+    <div class="page" id="page-3">
+        <div class="page-inner">
+            <div class="section-title"><span>技能</span></div>
+            <div class="card">
+                <div class="skills">
+                    <span class="skill-tag">HTML5</span>
+                    <span class="skill-tag">CSS3</span>
+                    <span class="skill-tag">JavaScript</span>
+                    <span class="skill-tag">Python</span>
+                    <span class="skill-tag">C语言（入门）</span>
+                    <span class="skill-tag">Git / GitHub</span>
+                    <span class="skill-tag">VS Code</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 第4页：项目 ===== -->
+    <div class="page" id="page-4">
+        <div class="page-inner">
+            <div class="section-title"><span>项目</span></div>
+            <div class="card">
+                <div class="project-item">
+                    <div class="project-name">个人主页</div>
+                    <div class="project-desc">从零手写的个人网站，纯 HTML + CSS 实现</div>
+                    <a class="project-link" href="#">查看 →</a>
+                </div>
+                <div class="project-item">
+                    <div class="project-name">待办清单 App</div>
+                    <div class="project-desc">用 JavaScript 写的一个小工具（施工中）</div>
+                </div>
+                <div class="project-item">
+                    <div class="project-name">Python 练习集</div>
+                    <div class="project-desc">入门算法和基础题的练习记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 第5页：页脚 ===== -->
+    <div class="page" id="page-5">
+        <div class="page-inner" style="text-align:center;">
+            <div class="footer">
+                &copy; 2026 · 用 HTML+CSS 手写 &nbsp;|&nbsp; Made with &hearts;
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 项目详情弹窗 ===== -->
+    <div class="project-overlay" id="projectOverlay">
+        <button class="close-btn" onclick="closeProject()">&times;</button>
+        <div class="overlay-header">
+            <h2 id="overlayTitle">项目名称</h2>
+            <div class="overlay-tabs">
+                <button class="active" onclick="switchOverlayTab('code')">代码</button>
+                <button onclick="switchOverlayTab('effect')">运行效果</button>
+            </div>
+        </div>
+        <div class="overlay-body">
+            <div class="overlay-pane" id="overlayCodePane">
+                <div class="pane-label">&#x1F4C4; 代码</div>
+                <div class="pane-content">
+                    <pre id="overlayCode"><code>// 代码将在这里显示</code></pre>
+                </div>
+            </div>
+            <div class="overlay-pane" id="overlayEffectPane">
+                <div class="pane-label">&#x25B6; 运行效果</div>
+                <div class="pane-content" style="display:flex;align-items:center;justify-content:center;">
+                    <div class="effect-frame" id="overlayEffect">
+                        <div class="effect-placeholder">
+                            <div class="icon">&#x1F4CA;</div>
+                            <div class="text">运行效果将在这里呈现</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- 背景粒子动画 ----
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        const dots = [];
+        const COUNT = 60;
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (let i = 0; i < COUNT; i++) {
+            dots.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                vx: (Math.random() - 0.5) * 0.4,
+                vy: (Math.random() - 0.5) * 0.4,
+                r: Math.random() * 2 + 1,
+            });
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, w, h);
+            dots.forEach((d, i) => {
+                d.x += d.vx;
+                d.y += d.vy;
+                if (d.x < 0) d.x = w;
+                if (d.x > w) d.x = 0;
+                if (d.y < 0) d.y = h;
+                if (d.y > h) d.y = 0;
+                ctx.beginPath();
+                ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(108, 99, 255, 0.3)';
+                ctx.fill();
+                for (let j = i + 1; j < dots.length; j++) {
+                    const dx = d.x - dots[j].x;
+                    const dy = d.y - dots[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 130) {
+                        ctx.beginPath();
+                        ctx.moveTo(d.x, d.y);
+                        ctx.lineTo(dots[j].x, dots[j].y);
+                        ctx.strokeStyle = `rgba(108, 99, 255, ${0.15 * (1 - dist / 130)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+
+        // ---- 翻页指示器高亮 ----
+        const pages = document.querySelectorAll('.page');
+        const dots2 = document.querySelectorAll('.page-indicator a');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const idx = Array.from(pages).indexOf(entry.target);
+                    dots2.forEach(d => d.classList.remove('active'));
+                    if (dots2[idx]) dots2[idx].classList.add('active');
+                }
+            });
+        }, { threshold: 0.5 });
+
+        pages.forEach(p => observer.observe(p));
+
+        // ---- 阻尼滚动（配合翻页） ----
+        (function() {
+            const damp = 0.10;        // 阻尼系数
+            const snapThreshold = 0.3; // 超过 30% 自动翻到下一页
+            let target = window.scrollY;
+            let current = target;
+            let ticking = false;
+            let snapLock = false;
+
+            // 计算最近的翻页位置
+            function getSnapPos(currentPos, direction) {
+                const vh = window.innerHeight;
+                const rawIdx = Math.round(currentPos / vh);
+                // 如果手动翻到某页中间，根据方向微调
+                const offset = currentPos - rawIdx * vh;
+                if (Math.abs(offset) > vh * snapThreshold) {
+                    return (rawIdx + (offset > 0 ? 1 : -1)) * vh;
+                }
+                return rawIdx * vh;
+            }
+
+            window.addEventListener('wheel', function(e) {
+                if (snapLock) return;
+                snapLock = true;
+                setTimeout(() => { snapLock = false; }, 200);
+
+                const delta = Math.max(-1, Math.min(1, e.deltaY));
+                const vh = window.innerHeight;
+                const rawIdx = Math.round(current / vh);
+                const nextIdx = Math.max(0, Math.min(pages.length - 1, rawIdx + (delta > 0 ? 1 : -1)));
+                target = nextIdx * vh;
+
+                e.preventDefault();
+
+                if (!ticking) {
+                    window.requestAnimationFrame(function smooth() {
+                        const diff = target - current;
+                        if (Math.abs(diff) < 1) {
+                            current = target;
+                            window.scrollTo(0, Math.round(current));
+                            ticking = false;
+                            return;
+                        }
+                        current += diff * damp;
+                        window.scrollTo(0, Math.round(current));
+                        window.requestAnimationFrame(smooth);
+                    });
+                    ticking = true;
+                }
+            }, { passive: false });
+        })();
+
+        // ---- 项目详情数据 ----
+        // 在这里添加你的项目，每个项目一个对象
+        const projects = [
+            {
+                name: '词云生成器',
+                desc: '读取文本文件，生成带形状遮罩的词云图片',
+                code: `from wordcloud import WordCloud
+from nltk.corpus import stopwords
+from PIL import Image
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+
+print("Current directory:", os.getcwd())
+
+# 读取文本
+with open("zarathustra.txt", "r", encoding="utf-8") as f:
+    text = f.read()
+
+print("Length:", len(text))
+print("repr:", repr(text[:100]))
+
+# 停用词
+stop_words = set(stopwords.words("english"))
+stop_words.update({
+    "thou", "thee", "thy", "hath",
+    "unto", "thus", "also", "zarathustra"
+})
+
+# 遮罩形状（alien.png 轮廓）
+mask = np.array(Image.open("alien.png"))
+
+# 配置词云
+wc = WordCloud(
+    background_color="white",
+    mask=mask,
+    stopwords=stop_words,
+    colormap="viridis",
+    max_words=1200,
+    min_font_size=2,
+    max_font_size=80,
+    scale=4,
+    margin=1,
+    prefer_horizontal=0.85,
+    random_state=42,
+    collocations=False
+)
+
+wc.generate(text)
+
+# 输出图片
+wc.to_file("zarathustra_wordcloud.png")
+
+# 显示
+plt.figure(figsize=(8, 8))
+plt.imshow(wc, interpolation="bilinear")
+plt.axis("off")
+plt.tight_layout(pad=0)
+plt.show()`,
+                effect: '<div style="text-align:center;color:#aaa;padding:20px;"><p style="margin-bottom:12px;color:#e0e0e0;">程序读取 Nietzsche《查拉图斯特拉如是说》英文文本，<br>以外星人轮廓为遮罩，生成词云图片：</p><img src="file:///C:/Users/ruiwa/Desktop/C/ciyun/ciyun/zarathustra_wordcloud.png" style="max-width:100%;max-height:65vh;border-radius:8px;border:2px solid #2a2a3a;" alt="词云效果图"><p style="margin-top:12px;color:#888;font-size:13px;">所使用遮罩：alien.png</p></div>'
+            },
+            {
+                name: '网页文本下载器',
+                desc: '输入网址，提取网页纯文本内容，保存到 .txt 文件',
+                code: '"""\n网页文本下载器\n功能：输入网址，提取网页中的纯文本内容，保存到 .txt 文件\n"""\n\nimport urllib.request\nimport urllib.error\nfrom html.parser import HTMLParser\nimport os\nimport re\nfrom datetime import datetime\n\n\nclass TextExtractor(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.result = []\n        self.skip_tags = {"script", "style", "noscript"}\n        self.skip_depth = 0\n\n    def handle_starttag(self, tag, attrs):\n        if tag in self.skip_tags:\n            self.skip_depth += 1\n\n    def handle_endtag(self, tag):\n        if tag in self.skip_tags:\n            self.skip_depth -= 1\n\n    def handle_data(self, data):\n        if self.skip_depth == 0:\n            text = data.strip()\n            if text:\n                self.result.append(text)\n\n    def get_text(self):\n        return "\\n".join(self.result)\n\n\ndef download_page(url):\n    if not url.startswith("http"):\n        url = "https://" + url\n    headers = {\n        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"\n    }\n    req = urllib.request.Request(url, headers=headers)\n    with urllib.request.urlopen(req, timeout=15) as resp:\n        html = resp.read().decode("utf-8", errors="replace")\n    extractor = TextExtractor()\n    extractor.feed(html)\n    return extractor.get_text().strip()\n\n\ndef save_to_file(text, url):\n    domain = url.split("/")[2]\n    filename = f"{domain}_{datetime.now():%Y%m%d_%H%M%S}.txt"\n    # >>> 保存位置：和本程序在同一个文件夹 <<<\n    filepath = os.path.join(os.path.dirname(__file__), filename)\n    with open(filepath, "w", encoding="utf-8") as f:\n        f.write(f"来源: {url}\\n\\n{text}")\n    return filepath\n\n\nif __name__ == "__main__":\n    ###########################################\n    #        在这里修改你要下载的网址 ↓          #\n    ###########################################\n    url = "https://example.com"\n    ###########################################\n\n    print(f"下载: {url}")\n    text = download_page(url)\n    path = save_to_file(text, url)\n    print(f"完成: {path}")\n    print(f"文件位置: {os.path.abspath(path)}")',
+                effect: '<div style="text-align:center;color:#aaa;padding:20px;"><p style="margin-bottom:16px;color:#e0e0e0;">输入网址，自动提取纯文本并保存为 .txt 文件：</p><div style="background:#0d0d14;border:1px solid #1e1e2e;border-radius:10px;padding:16px;text-align:left;display:inline-block;"><pre style="color:#d4d4d4;font-size:13px;line-height:1.8;margin:0;font-family:monospace;">==================================================<br>       网页文本下载器<br>==================================================<br><br>当前目标网址: https://example.com<br><br>[*] 正在下载: https://example.com<br><br>[✓] 下载完成！共 142 个字符<br>[✓] 已保存到: example.com_20260711_234901.txt</pre></div><p style="margin-top:16px;color:#888;font-size:13px;">输出文件格式：域名_时间戳.txt &nbsp;|&nbsp; 修改 URL 切换目标</p></div>'
+            }
+        ];
+
+        function openProject(index) {
+            const p = projects[index];
+            if (!p) return;
+
+            // 禁止页面滚动
+            document.body.style.overflow = 'hidden';
+
+            document.getElementById('overlayTitle').textContent = p.name;
+            document.getElementById('overlayCode').innerHTML = syntaxHighlight(p.code);
+            const effectEl = document.getElementById('overlayEffect');
+
+            // 判断是纯文本还是 HTML
+            if (p.effect.startsWith('<')) {
+                effectEl.innerHTML = p.effect;
+            } else {
+                effectEl.innerHTML = `<pre style="color:#d4d4d4;font-family:monospace;font-size:13px;line-height:1.7;margin:0;white-space:pre-wrap;">${escapeHtml(p.effect)}</pre>`;
+            }
+
+            document.getElementById('projectOverlay').classList.add('open');
+            switchOverlayTab('code');
+        }
+
+        function closeProject() {
+            document.getElementById('projectOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        function switchOverlayTab(tab) {
+            const codePane = document.getElementById('overlayCodePane');
+            const effectPane = document.getElementById('overlayEffectPane');
+            const btns = document.querySelectorAll('.overlay-tabs button');
+
+            btns.forEach(b => b.classList.remove('active'));
+
+            if (tab === 'code') {
+                codePane.style.display = 'flex';
+                effectPane.style.display = 'none';
+                btns[0].classList.add('active');
+            } else {
+                codePane.style.display = 'none';
+                effectPane.style.display = 'flex';
+                btns[1].classList.add('active');
+            }
+        }
+
+        // 简单的语法高亮
+        function syntaxHighlight(code) {
+            const escaped = escapeHtml(code);
+            return escaped
+                // 醒目提示标注（先于普通注释匹配）
+                .replace(/(# >{3}.*?<{3})/g, '<span class="highlight-arrow">$1</span>')
+                .replace(/(#{10,})/g, '<span class="highlight-border">$1</span>')
+                .replace(/(#\s{3,}在这里修改你要下载的网址.*#)/g, '<span class="highlight-note">$1</span>')
+                .replace(/(#\s{3,}保存位置.*)/g, '<span class="highlight-note">$1</span>')
+                // 普通注释 (// 和 /* */ 和 #)
+                .replace(/(\/\/[^\n]*)/g, '<span class="comment">$1</span>')
+                .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="comment">$1</span>')
+                .replace(/(#[^\n]*)/g, '<span class="comment">$1</span>')
+                // 字符串
+                .replace(/("(?:[^"\\]|\\.)*")/g, '<span class="string">$1</span>')
+                .replace(/('(?:[^'\\]|\\.)*')/g, '<span class="string">$1</span>')
+                // 关键字
+                .replace(/\b(int|float|double|char|void|return|if|else|for|while|do|switch|case|break|continue|def|class|import|from|print|include|using|namespace|const|static|struct|typedef|enum|sizeof|true|false|null|ifdef|endif|define)\b/g, '<span class="keyword">$1</span>')
+                // 数字
+                .replace(/\b(\d+\.?\d*)\b/g, '<span class="number">$1</span>')
+                // 函数调用
+                .replace(/\b([a-zA-Z_]\w*)\s*\(/g, '<span class="function">$1</span>(');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 按 Escape 关闭弹窗
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeProject();
+        });
+
+        // 点击弹窗背景关闭
+        document.getElementById('projectOverlay').addEventListener('click', function(e) {
+            if (e.target === this) closeProject();
+        });
+    </script>
+
+</body>
+</html>
